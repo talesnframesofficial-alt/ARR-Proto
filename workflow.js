@@ -50,7 +50,7 @@ window.importProductsCSV=async function(input){
   finally{input.value='';}
 };
 
-function populateCategorySelect(selected){const select=document.getElementById('newCat');if(!select)return;const options=cats.filter(x=>x!=='All items');select.innerHTML=options.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(selected&&options.includes(selected))select.value=selected;else if(options.length&&!options.includes(select.value))select.value=options[0];}
+function populateCategorySelect(selected){const select=document.getElementById('newCat');if(!select)return;const options=cats.filter(x=>x!=='All items');select.innerHTML='<option value="">Choose a category</option>'+options.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');select.value=selected&&options.includes(selected)?selected:'';}
 function renderCategoryAdmin(){
   const node=document.getElementById('categoryAdminList');if(!node)return;
   const names=cats.filter(name=>name!=='All items');

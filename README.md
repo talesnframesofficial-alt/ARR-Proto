@@ -9,7 +9,7 @@ ARR-Proto is a cloud-backed, single-owner counter billing app for juices, prepar
 3. The existing ARR-Proto schema is already installed. The login accepts the shop Owner's email or `owner` (also `tribe` and any username saved on that account).
 4. If it has not already been run, run `supabase/remove_inventory.sql` once in the Supabase SQL Editor. It disables stock checks and stock deductions on new bills and keeps the current product, sale, and cost data. It also enables shop address settings.
 5. For username sign-in, deploy `username-login` from `supabase/functions/username-login/index.ts`; it resolves the single Owner profile, regardless of shop name. Keep `verify_jwt = false` as set in `supabase/config.toml`. Email sign-in does not require this function. Allow your GitHub Pages app URL as a redirect URL in Supabase Authentication settings.
-6. Open the HTTPS GitHub Pages site and enter the shop Owner email or username (`owner`) and its password. The session stays signed in on that device. Bills and product changes sync immediately, and the app refreshes cloud data every 45 seconds. If you forget the password, select **Forgot owner password?** and enter the Owner account recovery email to receive a secure reset link.
+6. Open the HTTPS GitHub Pages site and enter the shop Owner email or username (`owner`) and its password. The session stays signed in on that device. Bills and product changes sync immediately, and the app refreshes cloud data every 45 seconds. If the shop has no products yet, the starter catalogue is added automatically at first Owner sign-in. If you forget the password, select **Forgot owner password?** and enter the Owner account recovery email to receive a secure reset link.
 
 ## Full account and shop reset
 

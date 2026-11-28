@@ -382,11 +382,13 @@
   // Product writes are owner-only in both the interface and database policies.
   saveItem = async function () {
     const name = document.getElementById('newName').value.trim();
+    const productCategory = document.getElementById('newCat').value;
     const price = Number(document.getElementById('newPrice').value || 0);
     const cost = Number(document.getElementById('newCost').value || 0);
     if (!name || !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0) return toast('Enter a name and valid selling price and item cost');
+    if (!productCategory) return toast('Choose the correct category before saving this product');
     const current = editingItemId ? products.find(p => String(p.id) === String(editingItemId)) : null;
-    const row = { shop_id:shop.shop_id, name, category:document.getElementById('newCat').value, price, cost, emoji:document.getElementById('newEmoji').value || '📦', active:current ? current.active !== false : true };
+    const row = { shop_id:shop.shop_id, name, category:productCategory, price, cost, emoji:document.getElementById('newEmoji').value || '📦', active:current ? current.active !== false : true };
     const result = editingItemId ? await sb.from('arr_products').update(row).eq('id', editingItemId) : await sb.from('arr_products').insert(row);
     if (result.error) return toast(result.error.message);
     editingItemId = null;
@@ -497,17 +499,29 @@
       return (!from || day >= from) && (!to || day <= to);
     });
     const totals = new Map();
-    rows.forEach(sale => sale.items.forEach(item => {
-      const current = totals.get(item.name) || { quantity: 0, sales: 0, profit: 0 };
-      current.quantity += Number(item.quantity || 0);
-      current.sales += Number(item.price || 0) * Number(item.quantity || 0);
-      current.profit += Number(item.lineProfit || 0);
-      totals.set(item.name, current);
-    }));
+    rows.forEach(sale => {
+      const items = Array.isArray(sale.items) ? sale.items : [];
+      const itemSubtotal = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+      const subtotal = Number(sale.subtotal || itemSubtotal);
+      const discount = Math.max(0, Number(sale.discount || 0));
+      const netRatio = subtotal > 0 ? Math.max(0, (subtotal - discount) / subtotal) : 1;
+      items.forEach(item => {
+        const name = String(item.name || 'Unnamed item');
+        const key = String(item.id || name) + '\u0000' + name;
+        const current = totals.get(key) || { name, quantity: 0, sales: 0, profit: 0 };
+        const quantity = Number(item.quantity || 0);
+        current.quantity += quantity;
+        current.sales += Number(item.price || 0) * quantity * netRatio;
+        current.profit += Number(item.lineProfit || 0);
+        totals.set(key, current);
+      });
+    });
     const body = document.getElementById('productReportRows');
-    body.innerHTML = totals.size ? [...totals.entries()].sort((a,b) => b[1].sales-a[1].sales).map(([name, t]) =>
-      `<tr><td>${esc(name)}</td><td>${t.quantity}</td><td>${money(t.sales)}</td><td>${money(t.profit)}</td></tr>`
-    ).join('') : '<tr><td colspan="4">No product sales in this date range.</td></tr>';
+    const reportCount = document.getElementById('itemReportCount');
+    if (reportCount) reportCount.textContent = `${totals.size} ${totals.size === 1 ? 'item' : 'items'}`;
+    body.innerHTML = totals.size ? [...totals.values()].sort((a,b) => b.sales-a.sales).map(item =>
+      `<tr><td>${esc(item.name)}</td><td>${item.quantity}</td><td>${money(item.sales)}</td><td>${money(item.profit)}</td></tr>`
+    ).join('') : '<tr><td colspan="4" class="report-empty">No item sales in this date range.</td></tr>';
   };
   window.downloadBackup = async function () {
     if(activeRole!=='Owner')return toast('Owner access required');
